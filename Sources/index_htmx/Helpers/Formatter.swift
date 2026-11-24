@@ -73,7 +73,7 @@ enum Formatter {
 		} else if abs(date.timeIntervalSinceNow) < 5 * 86400 ||
 			userCalendar.isDate(date, equalTo: Date(), toGranularity: .weekOfYear)
 		{
-			thisWeekDateFormatter.string(from: date)
+			"\(Date.FormatStyle(locale: userLocale).weekday(.abbreviated).format(date))\(dateTimeSeparator)\(shortTimeFormatter.string(from: date))"
 		} else {
 			thisYearDateFormatter.string(from: date)
 		}
@@ -97,43 +97,29 @@ private extension Formatter {
 		" "
 	}
 
-	static let thisWeekDateFormatter: DateFormatter = {
-		let formatter = DateFormatter()
-		formatter.locale = userLocale
-		formatter.setLocalizedDateFormatFromTemplate("Ejjmm")
-		if var dateFormat = formatter.dateFormat {
-			let hour24Count = dateFormat.count(where: { $0 == "H" })
-			let expectedHour24Count = shortTimeFormatter.dateFormat.count(where: { $0 == "H" })
-			let hour12Count = dateFormat.count(where: { $0 == "h" })
-			let expectedHour12Count = shortTimeFormatter.dateFormat.count(where: { $0 == "h" })
-			if hour24Count != expectedHour24Count {
-				dateFormat = dateFormat.replacingOccurrences(
-					of: String(repeating: "H", count: hour24Count),
-					with: String(repeating: "H", count: expectedHour24Count),
-				)
-			}
-			if hour12Count != expectedHour12Count {
-				dateFormat = dateFormat.replacingOccurrences(
-					of: String(repeating: "h", count: hour12Count),
-					with: String(repeating: "h", count: expectedHour12Count),
-				)
-			}
-			formatter.dateFormat = dateFormat
-		}
-		// doesn't work on Linux at all
-		// doesn't work on macOS with setLocalizedDateFormatFromTemplate()
-		// formatter.doesRelativeDateFormatting = true
-		return formatter
-	}()
-
 	static let thisYearDateFormatter: DateFormatter = {
 		let formatter = DateFormatter()
 		formatter.locale = userLocale
 		let monthCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "M" })
 		let dayCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "d" })
 		formatter.setLocalizedDateFormatFromTemplate(
-			"\(String(repeating: "M", count: monthCount))\(String(repeating: "d", count: dayCount))jjmm",
+			"Mdjjmm",
 		)
+		if var dateFormat = formatter.dateFormat {
+			if monthCount != 1 {
+				dateFormat = dateFormat.replacingOccurrences(
+					of: "M",
+					with: String(repeating: "M", count: monthCount),
+				)
+			}
+			if dayCount != 1 {
+				dateFormat = dateFormat.replacingOccurrences(
+					of: "d",
+					with: String(repeating: "d", count: dayCount),
+				)
+			}
+			formatter.dateFormat = dateFormat
+		}
 		return formatter
 	}()
 
