@@ -6,8 +6,7 @@ struct FormatterTests {
 
 	init() {
 		// LANG is only read during the fist use of `.userLocale`
-		// TODO: use mixed Locale for testing once this is solved: https://github.com/swiftlang/swift-foundation-icu/issues/49
-		setenv("LANG", "hu", 1)
+		setenv("LANG", "en_HU", 1)
 	}
 
 	@Test(arguments: [
@@ -15,7 +14,7 @@ struct FormatterTests {
 		(1.2345, "1,234"),
 		(12.345, "12,34"),
 		(123.45, "123,4"),
-		(1234.5, "1234"),
+		(1234.5, "1\(thousandsSeparator)234"),
 		(12345.6, "12\(thousandsSeparator)346"),
 		(123_456.7, "123\(thousandsSeparator)457"),
 	])
@@ -48,19 +47,19 @@ struct FormatterTests {
 	}
 
 	@Test(arguments: [
-		(Date(timeIntervalSinceNow: 10), "ebben a percben"),
-		(Date(timeIntervalSinceNow: 65), "1 perc múlva"),
-		(Date(timeIntervalSinceNow: 60.4 * 60), "60 perc múlva"),
-		(Date(timeIntervalSinceNow: -10), "ebben a percben"),
-		(Date(timeIntervalSinceNow: -65), "1 perccel ezelőtt"),
+		(Date(timeIntervalSinceNow: 10), "this minute"),
+		(Date(timeIntervalSinceNow: 65), "in 1 minute"),
+		(Date(timeIntervalSinceNow: 60.4 * 60), "in 60 minutes"),
+		(Date(timeIntervalSinceNow: -10), "this minute"),
+		(Date(timeIntervalSinceNow: -65), "1 minute ago"),
 	])
 	func nearbyDateFormattingThisHour(input: Date, expectedOutput: String) {
 		#expect(Formatter.nearby(date: input) == expectedOutput)
 	}
 
 	@Test(arguments: [
-		(1, "holnap "),
-		(-1, "tegnap "),
+		(1, "tomorrow, "),
+		(-1, "yesterday, "),
 	])
 	func nearbyDateFormattingWithinOneDay(input: Int, expectedOutput: String) throws {
 		let date = try #require(Formatter.userCalendar.date(byAdding: .day, value: input, to: Date()))
@@ -70,7 +69,7 @@ struct FormatterTests {
 	@Test
 	func nearbyDateFormattingToday() throws {
 		let date = try #require(Formatter.userCalendar.date(byAdding: .hour, value: 2, to: Date(), wrappingComponents: true))
-		#expect(Formatter.nearby(date: date).hasPrefix("ma "))
+		#expect(Formatter.nearby(date: date).hasPrefix("today, "))
 	}
 
 	@Test
@@ -81,20 +80,20 @@ struct FormatterTests {
 			// Thursday-Sunday
 			// Set to Tuesday
 			let date = try #require(Formatter.userCalendar.date(bySetting: .weekday, value: 3, of: now))
-			#expect(Formatter.nearby(date: date) == "K 0:00")
+			#expect(Formatter.nearby(date: date) == "Tue, 0:00")
 		} else {
 			// Monday-Wednesday
 			// Set to Friday
 			let date = try #require(Formatter.userCalendar.date(bySetting: .weekday, value: 6, of: now))
-			#expect(Formatter.nearby(date: date) == "P 0:00")
+			#expect(Formatter.nearby(date: date) == "Fri, 0:00")
 		}
 	}
 
 	@Test
 	func nearbyDateFormattingSpecificDate() throws {
 		let date1 = try #require(Formatter.userCalendar.date(from: .init(year: 2025, month: 1, day: 2, hour: 13, minute: 45)))
-		#expect(Formatter.nearby(date: date1) == "01. 02. 13:45")
+		#expect(Formatter.nearby(date: date1) == "01. 02., 13:45")
 		let date2 = try #require(Formatter.userCalendar.date(from: .init(year: 2025, month: 1, day: 2, hour: 3, minute: 4)))
-		#expect(Formatter.nearby(date: date2) == "01. 02. 3:04")
+		#expect(Formatter.nearby(date: date2) == "01. 02., 3:04")
 	}
 }
