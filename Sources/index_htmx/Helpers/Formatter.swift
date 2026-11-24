@@ -103,7 +103,7 @@ private extension Formatter {
 		let expectedMonthCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "M" })
 		let expectedDayCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "d" })
 		formatter.setLocalizedDateFormatFromTemplate(
-			"Mdjjmm",
+			"Mdjm",
 		)
 		if var dateFormat = formatter.dateFormat {
 			let monthCount = dateFormat.count(where: { $0 == "M" })
