@@ -100,22 +100,24 @@ private extension Formatter {
 	static let thisYearDateFormatter: DateFormatter = {
 		let formatter = DateFormatter()
 		formatter.locale = userLocale
-		let monthCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "M" })
-		let dayCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "d" })
+		let expectedMonthCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "M" })
+		let expectedDayCount = shortDateOnlyFormatter.dateFormat.count(where: { $0 == "d" })
 		formatter.setLocalizedDateFormatFromTemplate(
-			"Mdjjmm",
+			"Mdjm",
 		)
 		if var dateFormat = formatter.dateFormat {
-			if monthCount != 1 {
+			let monthCount = dateFormat.count(where: { $0 == "M" })
+			let dayCount = dateFormat.count(where: { $0 == "d" })
+			if expectedMonthCount != monthCount {
 				dateFormat = dateFormat.replacingOccurrences(
-					of: "M",
-					with: String(repeating: "M", count: monthCount),
+					of: String(repeating: "M", count: monthCount),
+					with: String(repeating: "M", count: expectedMonthCount),
 				)
 			}
-			if dayCount != 1 {
+			if expectedDayCount != dayCount {
 				dateFormat = dateFormat.replacingOccurrences(
-					of: "d",
-					with: String(repeating: "d", count: dayCount),
+					of: String(repeating: "d", count: dayCount),
+					with: String(repeating: "d", count: expectedDayCount),
 				)
 			}
 			formatter.dateFormat = dateFormat
