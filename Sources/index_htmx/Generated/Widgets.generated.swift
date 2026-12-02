@@ -9,6 +9,7 @@ extension Config {
 		case homeAssistant(HomeAssistant)
 		case radarr(Radarr)
 		case sonarr(Sonarr)
+		case tdarr(Tdarr)
 		case technitium(Technitium)
 		case transmission(Transmission)
 		case error(String)
@@ -34,6 +35,9 @@ extension Config {
 				case "sonarr":
 					let value = try Sonarr(from: decoder)
 					self = .sonarr(value)
+				case "tdarr":
+					let value = try Tdarr(from: decoder)
+					self = .tdarr(value)
 				case "technitium":
 					let value = try Technitium(from: decoder)
 					self = .technitium(value)
@@ -48,20 +52,22 @@ extension Config {
 			}
 		}
 
-		func createService(id: String, publisher: Publisher) -> (any WidgetService)? {
+		func createService(id: String, publisher: Publisher, titleBadgeService: TitleBadgeService) -> (any WidgetService)? {
 			switch self {
 			case let .adGuard(config):
-				AdGuard.Service(id: id, config: config, publisher: publisher)
+				AdGuard.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case let .homeAssistant(config):
-				HomeAssistant.Service(id: id, config: config, publisher: publisher)
+				HomeAssistant.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case let .radarr(config):
-				Radarr.Service(id: id, config: config, publisher: publisher)
+				Radarr.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case let .sonarr(config):
-				Sonarr.Service(id: id, config: config, publisher: publisher)
+				Sonarr.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
+			case let .tdarr(config):
+				Tdarr.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case let .technitium(config):
-				Technitium.Service(id: id, config: config, publisher: publisher)
+				Technitium.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case let .transmission(config):
-				Transmission.Service(id: id, config: config, publisher: publisher)
+				Transmission.Service(id: id, config: config, publisher: publisher, titleBadgeService: titleBadgeService)
 			case .error:
 				nil
 			}
@@ -78,12 +84,56 @@ extension Config {
 				config.render(response: nil)
 			case let .sonarr(config):
 				config.render(response: nil)
+			case let .tdarr(config):
+				config.render(response: nil)
 			case let .technitium(config):
 				config.render(response: nil)
 			case let .transmission(config):
 				config.render(response: nil)
 			case let .error(error):
 				ErrorView(title: error)
+			}
+		}
+
+		var hasBadge: Bool {
+			switch self {
+			case let .adGuard(config):
+				config.hasBadge
+			case let .homeAssistant(config):
+				config.hasBadge
+			case let .radarr(config):
+				config.hasBadge
+			case let .sonarr(config):
+				config.hasBadge
+			case let .tdarr(config):
+				config.hasBadge
+			case let .technitium(config):
+				config.hasBadge
+			case let .transmission(config):
+				config.hasBadge
+			case .error:
+				false
+			}
+		}
+
+		var hasDetails: Bool {
+			switch self {
+			case let .adGuard(config):
+				!config.fieldConfig.isEmpty
+			case let .homeAssistant(config):
+				!config.fieldConfig.isEmpty
+			case let .radarr(config):
+				!config.fieldConfig.isEmpty
+			case let .sonarr(config):
+				!config.fieldConfig.isEmpty
+			case let .tdarr(config):
+				!config.fieldConfig.isEmpty
+			case let .technitium(config):
+				!config.fieldConfig.isEmpty
+			case let .transmission(config):
+				!config.fieldConfig.isEmpty
+			case .error:
+				true
 			}
 		}
 	}

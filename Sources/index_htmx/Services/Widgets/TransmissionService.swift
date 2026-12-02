@@ -5,10 +5,12 @@ import ServiceLifecycle
 
 extension Transmission {
 	struct Request: Encodable {
+		let id: UUID = .init()
+		let jsonrpc: String = "2.0"
 		let method: String
-		let arguments: Arguments
+		let params: Params
 
-		struct Arguments: Encodable {
+		struct Params: Encodable {
 			let fields: [String]
 		}
 	}
@@ -17,14 +19,21 @@ extension Transmission {
 		let id: String
 		let config: Transmission
 		let publisher: Publisher
+		let titleBadgeService: TitleBadgeService
 
 		let sessionHeaderName = "X-Transmission-Session-Id"
 		var sessionToken: String?
 
-		init(id: String, config: Transmission, publisher: Publisher) {
+		init(
+			id: String,
+			config: Transmission,
+			publisher: Publisher,
+			titleBadgeService: TitleBadgeService,
+		) {
 			self.id = id
 			self.config = config
 			self.publisher = publisher
+			self.titleBadgeService = titleBadgeService
 		}
 
 		func run() async throws {
@@ -35,6 +44,8 @@ extension Transmission {
 				}
 			}
 		}
+
+		func jsonEncoder() -> JSONEncoder { JSONEncoder() }
 
 		func getData(retryOnSessionRenew: Bool) async {
 			do {
@@ -51,31 +62,27 @@ extension Transmission {
 				if let sessionToken {
 					request.headers.add(name: sessionHeaderName, value: sessionToken)
 				}
-				request.body = try .bytes(Self.jsonEncoder().encode(Transmission.Request(
-					method: "torrent-get",
-					arguments: .init(fields: [
-						"percentDone",
+				request.body = try .bytes(jsonEncoder().encode(Transmission.Request(
+					method: "torrent_get",
+					params: .init(fields: [
+						"percent_done",
 						"status",
-						"rateDownload",
-						"rateUpload",
+						"rate_download",
+						"rate_upload",
 					]),
 				)))
 				let response = try await HTTPClient.shared.execute(request, timeout: .seconds(Config.timeout))
 				switch response.status.code {
 				case 200:
 					let body = try await response.body.collect(upTo: Config.maxResponseSize)
-					if let response = try body.getJSONDecodable(
-						Config.Response.self,
-						decoder: Self.jsonDecoder(),
-						at: 0,
-						length: body.readableBytes,
-					) {
-						Log.debug("HTTP call OK: \(response)")
-						let sse = try await ByteBuffer.sse(event: id, html: config.render(response: response))
-						publisher.publish(sse, cacheId: id)
-					} else {
-						Log.error("getJSONDecodable returned nil")
+					let response = try Self.jsonDecoder().decode(Config.Response.self, from: body)
+					Log.debug("HTTP call OK: \(response)")
+					if let error = response.error {
+						Log.error("Transmission error: \(error)")
 					}
+					let sse = try await ByteBuffer.sse(event: id, html: config.render(response: response))
+					publisher.publish(sse, cacheId: id)
+					titleBadgeService.updateBadge(id: id, content: "")
 				case 409:
 					Log.debug("Session renew")
 					if let sessionToken = response.headers.first(name: sessionHeaderName) {
