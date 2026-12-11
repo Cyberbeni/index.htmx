@@ -15,7 +15,7 @@ let package = Package(
 	dependencies: [
 		.package(url: "https://codeberg.org/Cyberbeni/CBLogging", from: "1.4.2"),
 		.package(url: "https://github.com/apple/swift-nio", from: "2.101.0"),
-		.package(url: "https://github.com/hummingbird-project/hummingbird", from: "2.25.0"),
+		.package(url: "https://github.com/hummingbird-project/hummingbird", from: "2.25.0", traits: []),
 		.package(url: "https://github.com/hummingbird-community/hummingbird-elementary", from: "0.5.1"),
 		.package(url: "https://github.com/elementary-swift/elementary-htmx", from: "0.5.1"),
 		.package(url: "https://github.com/swift-server/async-http-client", from: "1.34.0"),
